@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Express API Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        section {
+            margin-bottom: 30px;
+        }
+
+        input,
+        button {
+            padding: 6px;
+            margin: 4px;
+        }
+
+        pre {
+            background: #f4f4f4;
+            padding: 10px;
+            overflow: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>API Client</h1>
+    <section>
+        <label><strong>Profile ID:</strong></label>
+        <input type="text" id="profileId" placeholder="Enter profile_id" />
+    </section>
+
+
+    <section>
+        <h2>Get Contract by ID</h2>
+        <input type="text" id="contractId" placeholder="Contract ID">
+        <button onclick="getContractById()">Fetch Contract</button>
+        <pre id="contractByIdOutput"></pre>
+    </section>
+
+    <section>
+        <h2>Get All Contracts</h2>
+        <button onclick="getContracts()">Fetch Contracts</button>
+        <pre id="contractsOutput"></pre>
+    </section>
+
+    <section>
+        <h2>List Unpaid Jobs</h2>
+        <button onclick="listUnpaidJobs()">Fetch Unpaid Jobs</button>
+        <pre id="unpaidJobsOutput"></pre>
+    </section>
+
+    <section>
+        <h2>Pay for a Job</h2>
+        <input type="text" id="jobId" placeholder="Job ID">
+        <button onclick="payForJob()">Pay</button>
+        <pre id="payJobOutput"></pre>
+    </section>
+
+    <section>
+        <h2>Deposit Balance</h2>
+        <input type="text" id="userId" placeholder="User ID">
+        <input type="number" id="depositAmount" placeholder="Amount">
+        <button onclick="depositBalance()">Deposit</button>
+        <pre id="depositOutput"></pre>
+    </section>
+
+    <section>
+        <h2>Best Profession</h2>
+        <input type="date" id="startDate">
+        <input type="date" id="endDate">
+        <button onclick="getBestProfession()">Fetch</button>
+        <pre id="bestProfessionOutput"></pre>
+    </section>
+
+    <section>
+        <h2>Best Clients</h2>
+        <input type="date" id="clientsStartDate">
+        <input type="date" id="clientsEndDate">
+        <input type="number" id="limit" placeholder="Limit">
+        <button onclick="getBestClients()">Fetch</button>
+        <pre id="bestClientsOutput"></pre>
+    </section>
+
+    <script>
+        const baseUrl = 'http://localhost:3001';
+
+        async function fetchApi(endpoint, method = 'GET', body = null) {
+            const options = {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+            };
+            if (body) options.body = JSON.stringify(body);
+
+            const response = await fetch(`${baseUrl}${endpoint}`, options);
+            const result = await response.json();
+            return result;
+        }
+
+        async function getContractById() {
+            const id = document.getElementById('contractId').value;
+            if (!id) {
+                alert('id is mandatory.');
+                return;
+            }
+            const res = await fetchApi(`/contracts/${id}`);
+            document.getElementById('contractByIdOutput').textContent = JSON.stringify(res, null, 2);
+        }
+
+        async function getContracts() {
+            const res = await fetchApi('/contracts');
+            document.getElementById('contractsOutput').textContent = JSON.stringify(res, null, 2);
+        }
+
+        async function listUnpaidJobs() {
+            const res = await fetchApi('/jobs/unpaid');
+            document.getElementById('unpaidJobsOutput').textContent = JSON.stringify(res, null, 2);
+        }
+
+        async function payForJob() {
+            const jobId = document.getElementById('jobId').value;
+            const res = await fetchApi(`/jobs/${jobId}/pay`, 'POST');
+            document.getElementById('payJobOutput').textContent = JSON.stringify(res, null, 2);
+        }
+
+        async function depositBalance() {
+            const userId = document.getElementById('userId').value;
+            const amount = parseFloat(document.getElementById('depositAmount').value);
+            const res = await fetchApi(`/balances/deposit/${userId}`, 'POST', { amount });
+            document.getElementById('depositOutput').textContent = JSON.stringify(res, null, 2);
+        }
+
+        async function getBestProfession() {
+            const start = document.getElementById('startDate').value;
+            const end = document.getElementById('endDate').value;
+            const res = await fetchApi(`/admin/best-profession?start=${start}&end=${end}`);
+            document.getElementById('bestProfessionOutput').textContent = JSON.stringify(res, null, 2);
+        }
+
+        async function getBestClients() {
+            const start = document.getElementById('clientsStartDate').value;
+            const end = document.getElementById('clientsEndDate').value;
+            const limit = document.getElementById('limit').value;
+            let url = `/admin/best-clients?start=${start}&end=${end}`;
+            if (limit) {
+                url += `&limit=${limit}`;
+            }
+            const res = await fetchApi(url);
+            document.getElementById('bestClientsOutput').textContent = JSON.stringify(res, null, 2);
+        }
+
+        async function fetchApi(endpoint, method = 'GET', body = null) {
+            const profileId = document.getElementById('profileId').value;
+
+            const options = {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'profile_id': profileId
+                },
+            };
+
+            if (body) {
+                options.body = JSON.stringify(body);
+            }
+
+            const response = await fetch(`${baseUrl}${endpoint}`, options);
+            const result = await response.json();
+            return result;
+        }
+
+    </script>
+</body>
+
+</html>

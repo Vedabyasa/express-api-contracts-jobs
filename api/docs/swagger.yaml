@@ -1,0 +1,336 @@
+openapi: 3.0.0
+info:
+  title: Contracts, Jobs, Payments, and Admin Analytics API
+  version: 1.0.0
+  description: API documentation for for managing contracts, jobs, payments, balances and admin reports.
+
+servers:
+  - url: http://localhost:3001
+
+components:
+  parameters:
+    ProfileIdHeader:
+      in: header
+      name: profile_id
+      required: true
+      schema:
+        type: string
+      description: ID of the user making the request
+
+  schemas:
+    Contract:
+      type: object
+      properties:
+        id:
+          type: integer
+        terms:
+          type: string
+        status:
+          type: string
+        ClientId:
+          type: integer
+        ContractorId:
+          type: integer
+
+    Job:
+      type: object
+      properties:
+        id:
+          type: integer
+        price:
+          type: number
+        paid:
+          type: boolean
+        paymentDate:
+          type: string
+          format: date-time
+        ContractId:
+          type: integer
+
+    Client:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        paid:
+          type: number
+
+paths:
+
+  /contracts/{id}:
+    get:
+      summary: Get contract by ID
+      parameters:
+        - $ref: '#/components/parameters/ProfileIdHeader'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Contract found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: 
+                    type: string
+                    example: 'Fetching Contract By Id successful'
+                  result:
+                    $ref: '#/components/schemas/Contract'
+
+  /contracts:
+    get:
+      summary: Get list of non terminated contracts for a user
+      parameters:
+        - $ref: '#/components/parameters/ProfileIdHeader'
+      responses:
+        200:
+          description: List of non terminated contracts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: 
+                    type: string
+                    example: 'Fetching list of non terminated contacts successful'
+                  result:
+                        items:
+                          $ref: '#/components/schemas/Contract'
+
+  /jobs/unpaid:
+    get:
+      summary: Get lis tof all the unpaid jobs
+      parameters:
+        - $ref: '#/components/parameters/ProfileIdHeader'
+      responses:
+        200:
+          description: List of all the unpaid jobs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: 
+                    type: string
+                    example: 'Fetching list of unpaid jobs successful'
+                  result:
+                        items:
+                          $ref: '#/components/schemas/Job'
+
+  /jobs/{job_id}/pay:
+    post:
+      summary: Pay for a job
+      parameters:
+        - $ref: '#/components/parameters/ProfileIdHeader'
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Payment Successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: 
+                    type: string
+                    example: 'Payment successful'
+                  result:
+                    type: object
+                    properties:
+                      job_id:
+                        type: number
+                        example: 3
+        400:
+          description: Insufficient balance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: 
+                    type: string
+                    example: 'BAD_REQUEST'
+                  message:
+                    type: string
+                    example: 'Insufficient balance'
+
+  /balances/deposit/{userId}:
+    post:
+      summary: Deposit money into user's balance
+      parameters:
+        - $ref: '#/components/parameters/ProfileIdHeader'
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - amount
+              properties:
+                amount:
+                  type: number
+                  example: 50
+      responses:
+        200:
+          description: Deposit Successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: 
+                    type: string
+                    example: 'Deposit successful'
+                  result:
+                    type: object
+                    properties:
+                      userId:
+                        type: string
+                        example: 3
+                      deposited:
+                        type: number
+                        example: 30
+                      newBalance:
+                        type: number
+                        example: 80
+        400:
+          description: Insufficient balance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: 
+                    type: string
+                    example: 'BAD_REQUEST'
+                  message:
+                    type: string
+                    example: 'User is not of type client'
+
+  /admin/best-profession:
+    get:
+      summary: Get the profession that earned the most
+      parameters:
+        - $ref: '#/components/parameters/ProfileIdHeader'
+        - name: start
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: end
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        200:
+          description: Fetching Best Profession successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: 
+                    type: string
+                    example: 'Fetching Best Profession successful'
+                  result:
+                    type: object
+                    properties:
+                      profession:
+                        type: string
+                        example: programmer
+                      totalEarned:
+                        type: number
+                        example: 30
+        404:
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: 
+                    type: string
+                    example: 'NOT_FOUND'
+                  message:
+                    type: string
+                    example: 'No data found for the given period'
+
+  /admin/best-clients:
+    get:
+      summary: Get clients that paid the most
+      parameters:
+        - $ref: '#/components/parameters/ProfileIdHeader'
+        - name: start
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: end
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 2
+      responses:
+        200:
+          description: Fetching Best Clients successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: 
+                    type: string
+                    example: 'Fetching Best Clients successful'
+                  result:
+                    type: array
+                    items:
+                      properties:
+                        id:
+                          type: number
+                          example: 3
+                        fullName:
+                          type: string
+                          example: Ash Kethcum
+                        paid:
+                          type: number
+                          example: 30
+        400:
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: 
+                    type: string
+                    example: 'BAD_REQUEST'
+                  message:
+                    type: string
+                    example: 'User is not of type client'
